@@ -1,8 +1,8 @@
 # NeuralMDC
 
-NeuralMDC has two components for image compression research and packet-level video streaming experiments.
+NeuralMDC includes an image codec trainer and a trace-driven, packet-level video streaming simulator. The simulator reads prepared network and video chunk traces and can run independently of a training checkpoint.
 
-| Directory | Purpose | Getting started |
-| --- | --- | --- |
-| `training/` | Train and validate the M2T image codec on folders of RGB images. | [Training setup and commands](training/README.md) |
-| `streaming/` | Access the packet-level video streaming simulator hosted on UMN GitHub. | [Simulator source and checkout](streaming/README.md) |
+| Directory | What you can run |
+| --- | --- |
+| [training/](training/README.md) | Train and validate the M2T image codec on RGB images. |
+| [streaming/](streaming/README.md) | Simulate video delivery with MDC, H.265, SHVC, or Swift, then inspect packet, playback, and per-chunk results. |

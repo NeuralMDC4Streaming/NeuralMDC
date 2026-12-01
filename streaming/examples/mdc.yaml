@@ -1,0 +1,9 @@
+codec: mdc
+trace_id: 1000
+path_scheduling_policy: PARALLEL
+chunk_second: 1
+scaling_factor: 1000000
+ms_per_step: 10
+mdc_request_threshold: 0.4
+buffer_threshold: 30
+debug: false

@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+/Configurations/
+/configurations.yaml
+/configurations.csv
+/emulator_logs/
