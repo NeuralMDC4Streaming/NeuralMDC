@@ -10,7 +10,8 @@
   <meta property="og:image" content="https://neuralmdc4streaming.github.io/NeuralMDC/assets/description-layers.webp">
   <title>NeuralMDC · Multipath video streaming</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./site.css">
+  <link rel="stylesheet" href="./site.css?v=2">
+  <script defer src="./design.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -29,7 +30,7 @@
       <div class="hero-copy">
         <p class="kicker"><span class="rule"></span>ICNP 2026 <span class="divider">/</span> Multipath video</p>
         <h1 id="headline">Video streaming<br><em>over two 5G paths.</em></h1>
-        <p class="intro">NeuralMDC encodes each video chunk into independently decodable streams called descriptions. When one 5G path drops, the player can use the descriptions that arrive in time.</p>
+        <p class="intro">NeuralMDC splits video into independently decodable descriptions of different sizes. Its scheduler fits them to each 5G path and uses the playback deadline to decide which unfinished transfers to move or abandon.</p>
         <div class="actions"><a class="primary" href="#demo"><span class="play" aria-hidden="true"></span>Watch the demo</a><a class="paper-link" href="https://arxiv.org/abs/2608.22891">Read the paper</a></div>
       </div>
       <img class="hero-art" src="assets/description-layers.webp" width="1000" height="720" alt="A landscape frame above two layers of scattered tokens. Each layer contributes information from across the frame.">
@@ -62,29 +63,62 @@
   </section>
 
   <section class="mechanisms wrap" aria-labelledby="how-title">
-    <p class="kicker ink"><span class="rule"></span>Animated explainers</p>
+    <p class="kicker ink"><span class="rule"></span>Design comparisons</p>
     <h2 id="how-title">How NeuralMDC works</h2>
     <div class="films">
       <article id="streaming">
-        <div class="film-title"><h3>Multipath streaming</h3><span>15 sec</span></div>
-        <video width="960" height="540" controls playsinline preload="none" poster="assets/streaming-explained-poster.webp" aria-label="Animated guide to multipath streaming" aria-describedby="stream-copy">
-          <source src="assets/streaming-explained.mp4" type="video/mp4">
-          <a href="assets/streaming-explained.mp4">Open the streaming animation</a>.
+        <div class="film-title"><h3>Scheduling a chunk across two paths</h3><span>44 sec</span></div>
+        <p id="stream-copy">Both players have one second to fetch a 10 Mb chunk. H.265 stripes byte ranges across the links. NeuralMDC’s ABR controller sets the chunk budget, then its mapper picks whole, differently sized descriptions from several pyramid branches to fit each path. Watch what the scheduler does with an unfinished description when Path B fails.</p>
+        <video width="1280" height="720" controls playsinline preload="metadata" poster="assets/streaming-explained-poster.webp?v=2" aria-label="H.265 packet striping and NeuralMDC stream scheduling under the same path failure" aria-describedby="stream-copy">
+          <source src="assets/streaming-explained.mp4?v=2" type="video/mp4">
+          <a href="assets/streaming-explained.mp4?v=2">Open the streaming comparison</a>.
         </video>
-        <p id="stream-copy">Follow four descriptions along two paths. When Path B stops delivering, the player can start the chunk with the descriptions it received on Path A.</p>
-        <a class="text-link" href="https://github.com/NeuralMDC4Streaming/NeuralMDC/tree/main/streaming">Explore the packet-level simulator</a>
+        <div class="chapters" role="group" aria-label="Streaming animation chapters" hidden>
+          <button data-seek="0">0:00 · Budget</button><button data-seek="6">0:06 · Map streams</button><button data-seek="13">0:13 · Path cut</button><button data-seek="20">0:20 · Deadline test</button><button data-seek="28">0:28 · Playback</button><button data-seek="35">0:35 · Later cut</button>
+        </div>
+
+        <div class="cut-lab" hidden>
+          <div class="cut-input">
+            <h4>When is a transfer worth moving?</h4>
+            <p>Path A delivers 8 Mb/s and already has 7 Mb assigned. That leaves 1 Mb for recovery before playback. Move the cut to see how much work is left on B.</p>
+            <div class="range-label"><label for="cut-time">Time of path B cut</label><output id="cut-display" for="cut-time">300 ms</output></div>
+            <input id="cut-time" type="range" min="250" max="700" step="10" value="300" aria-valuetext="300 milliseconds">
+            <div class="range-ends"><span>250 ms</span><span>700 ms</span></div>
+          </div>
+          <div class="cut-result" aria-live="polite" aria-atomic="true">
+            <p class="decision-label">NeuralMDC scheduler</p>
+            <h4 id="decision">Abort D5</h4>
+            <p id="decision-math">1.80 Mb left on B &gt; 1.00 Mb spare on A.</p>
+            <p id="decision-outcome">Four descriptions can play. H.265 receives 9.20 of 10 Mb by the same deadline.</p>
+          </div>
+        </div>
+        <div class="film-notes"><p>The rates and payloads above illustrate the paper’s scheduling rule. In the released simulator, the parallel policy places a subchunk on the path with the largest remaining budget if it fits. The MDC player checks received completeness against its playback threshold.</p>
+          <p><a href="https://arxiv.org/html/2608.22891v1#S5">Streaming design · §V</a> · <a href="https://github.com/NeuralMDC4Streaming/NeuralMDC/tree/main/streaming">Packet-level simulator</a></p></div>
       </article>
+
       <article id="codec">
-        <div class="film-title"><h3>Multiple-description codec</h3><span>15 sec</span></div>
-        <video width="960" height="540" controls playsinline preload="none" poster="assets/codec-explained-poster.webp" aria-label="Animated guide to multiple-description coding" aria-describedby="codec-copy">
-          <source src="assets/codec-explained.mp4" type="video/mp4">
-          <a href="assets/codec-explained.mp4">Open the codec animation</a>.
+        <div class="film-title"><h3>Layer dependencies and pyramid descriptions</h3><span>36 sec</span></div>
+        <p id="codec-copy">Watch a layered decoder and a NeuralMDC decoder lose one third of a toy payload. SHVC needs the base layer to use its enhancements. NeuralMDC uses a seeded permutation to spread each description’s tokens across the frame, splits them into unequal stream sizes, and entropy-codes each description independently.</p>
+        <video width="1280" height="720" controls playsinline preload="metadata" poster="assets/codec-explained-poster.webp?v=2" aria-label="SHVC base-layer dependency beside NeuralMDC pyramid splitting, token recovery and decoding" aria-describedby="codec-copy">
+          <source src="assets/codec-explained.mp4?v=2" type="video/mp4">
+          <a href="assets/codec-explained.mp4?v=2">Open the codec comparison</a>.
         </video>
-        <p id="codec-copy">See how an encoder groups latent tokens into descriptions. At the receiver, a masked transformer estimates missing tokens before the decoder reconstructs the frame.</p>
-        <a class="text-link" href="https://github.com/NeuralMDC4Streaming/NeuralMDC/tree/main/training">Explore the M2T image codec trainer</a>
+        <div class="chapters" role="group" aria-label="Codec animation chapters" hidden>
+          <button data-seek="0">0:00 · Encode</button><button data-seek="7">0:07 · Pyramid split</button><button data-seek="14">0:14 · Drop a stream</button><button data-seek="21">0:21 · Restore positions</button><button data-seek="28">0:28 · Infer and decode</button>
+        </div>
+        <details class="codec-key">
+          <summary>Read the side-by-side comparison</summary>
+          <table><thead><tr><th scope="col">SHVC layers</th><th scope="col">NeuralMDC descriptions</th></tr></thead>
+          <tbody>
+            <tr><td>The base layer can play alone. Each enhancement depends on lower layers.</td><td>Three branches of eight tokens split into streams of sizes 8, 4 + 4, and 2 + 2 + 2 + 2.</td></tr>
+            <tr><td>The base is missing. Both enhancements arrive, but neither can decode this chunk.</td><td>The size-eight description is missing. The six other streams decode independently.</td></tr>
+            <tr><td>The current chunk waits for its base layer.</td><td>The seed restores the locations of 16 received tokens. The masked transformer estimates eight missing positions.</td></tr>
+          </tbody></table>
+        </details>
+        <div class="film-notes"><p>In this schematic, six arriving descriptions restore 16 of 24 latent positions. The masked transformer uses received tokens and previous-frame context to estimate the other eight. The landscape illustrates the decoding steps.</p>
+          <p><a href="https://arxiv.org/html/2608.22891v1#S4">Codec design · §IV</a> · <a href="https://github.com/NeuralMDC4Streaming/NeuralMDC/tree/main/training">M2T image codec trainer</a></p></div>
       </article>
     </div>
-    <p class="schematic-note">Both animations are schematics of the design described in the <a href="https://arxiv.org/html/2608.22891v1">NeuralMDC paper</a>.</p>
   </section>
 </main>
 <footer><div class="wrap footer-inner"><span class="brand"><i class="mark" aria-hidden="true"><b></b><b></b><b></b></i>NeuralMDC</span><a href="https://arxiv.org/abs/2608.22891">Research paper</a><a href="https://github.com/NeuralMDC4Streaming/NeuralMDC">GitHub repository</a></div></footer>
