@@ -1,0 +1,2 @@
+-r ../requirements.txt
+constriction==0.4.2

@@ -2,6 +2,8 @@
 
 The training code in this directory trains the M2T image codec on a folder of images. An ELIC encoder turns RGB images into latents, a 12-layer Swin Transformer estimates their coding probabilities, and an ELIC decoder reconstructs the images. This copy follows the image model from [xinyuesherry/mt at commit d27ee89](https://github.com/xinyuesherry/mt/tree/d27ee89ae2dd48afd1f982b35db070cc11aaf931).
 
+For conditional video training, per-description bitstreams and loss recovery, see the [video codec guide](video/README.md).
+
 ## Train on machine 152
 
 The training source on machine 152 lives in `~/NeuralMDC/training`. Activate the existing training environment, replace the two example paths with your image folders, and choose a fresh run directory.

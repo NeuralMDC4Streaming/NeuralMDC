@@ -91,13 +91,17 @@ def save_atomic(value, path):
         name.unlink(missing_ok=True)
 
 
-def load_weights(model, path):
+def read_weights(path):
     state = torch.load(path, map_location="cpu", weights_only=True)
     state = state.get("state_dict", state)
     # Upstream DataParallel prefixes keys and saves resolution-specific attention masks.
     weights = {key.removeprefix("module."): tensor for key, tensor in state.items()
                if not key.endswith(".attn_mask")}
-    model.load_state_dict(weights, strict=True)
+    return weights
+
+
+def load_weights(model, path):
+    model.load_state_dict(read_weights(path), strict=True)
 
 
 def train(args, device, rank, world_size):
