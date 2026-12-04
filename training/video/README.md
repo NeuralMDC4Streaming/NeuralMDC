@@ -24,7 +24,21 @@ python -m video.train \
 
 Each septuplet yields three five-frame windows. A shared random crop keeps the frames aligned. For each of the four adjacent pairs, the transformer sees the previous quantized latent and a randomly masked current latent. It estimates the coding probabilities at the hidden positions. The upstream fine-tuning stage freezes the image analysis and synthesis transforms. Its loss sums the estimated BPP and `lambda × 255² × MSE` for the four targets. The reconstruction term is constant with respect to the temporal transformer's parameters in this frozen stage.
 
-By default the temporal transformer starts from random weights. Supply `--temporal-weights PATH` to initialize it from an upstream v2 or release video checkpoint. For a restart, use the same data and run directory with `--resume`, omitting both initialization flags. `latest.pt` restores the last completed epoch, AdamW and StepLR. With `--val-list`, `best.pt` contains the model with the lowest validation loss. The image and video entry points each support their corresponding upstream DataParallel checkpoint keys.
+`--batch-size` counts five-frame windows per process and defaults to 12, the upstream batch. One 256 × 256 batch of 12 peaks near 9 GiB on the GPU. Validation uses the first 1,000 listed sequences, as upstream does. Set `--val-limit N` to change the count, or `--val-limit 0` to use the whole list.
+
+By default the temporal transformer starts from random weights. Supply `--temporal-weights PATH` to initialize it from an upstream v2 or release video checkpoint. For a restart, use the same data and run directory with `--resume`, omitting both initialization flags. `latest.pt` restores the last completed epoch, the weights and AdamW. The learning-rate schedule follows the current `--lr` and `--epochs`, so a restart can extend training: the rate drops tenfold once half of the new total has completed. With `--val-list`, `best.pt` contains the model with the lowest validation loss. The image and video entry points each support their corresponding upstream DataParallel checkpoint keys.
+
+To train on two GPUs, launch one process per GPU. This example keeps the upstream total of 12 windows per step. Each process validates its own share of the windows, and rank 0 writes the checkpoints.
+
+```bash
+CUDA_VISIBLE_DEVICES=0,1 python -m torch.distributed.run --standalone --nproc-per-node=2 \
+  -m video.train --batch-size 6 \
+  --image-weights runs/image/best.pt \
+  --sequences /data/vimeo_septuplet/sequences \
+  --train-list /data/vimeo_septuplet/sep_trainlist.txt \
+  --val-list /data/vimeo_septuplet/sep_testlist.txt \
+  --run-dir runs/video-ddp
+```
 
 ## Encode and decode
 
